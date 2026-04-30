@@ -7,10 +7,21 @@ services:
       POSTGRES_PASSWORD: cine_password
       POSTGRES_DB: cine_db
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: always
+
+  pgadmin:
+    container_name: cine_v2_pgadmin
+    image: dpage/pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: cine@admin.com
+      PGADMIN_DEFAULT_PASSWORD: 1234
+    ports:
+      - "8088:80"
+    depends_on:
+      - postgres
 
 volumes:
   postgres_data:

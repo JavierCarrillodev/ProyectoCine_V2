@@ -1,3 +1,4 @@
+
 ---
 theme: dracula
 background: https://source.unsplash.com/collection/94734566/1920x1080
@@ -5,10 +6,10 @@ class: text-center
 highlighter: shiki
 lineNumbers: true
 info: |
-  ## Resolución Práctica 1 - 2T
-  IES Antonio Gala - 2º DAM
+## Resolución Práctica 1 - 2T
+IES Antonio Gala - 2º DAM
 drawings:
-  persist: false
+persist: false
 transition: slide-left
 title: Resolución Práctica 1 - CineV2
 mdc: true
@@ -115,9 +116,9 @@ public record LoginResponseDTO(
 
 <div class="bg-gray-800 p-6 rounded-lg border-2 border-purple-500 relative">
   <span class="absolute -top-3 left-4 bg-purple-500 text-white px-2 text-xs rounded font-bold">Java 16+</span>
-  
-  <h3 class="text-xl font-mono text-purple-300">public record Auto(String marca) {}</h3>
-  
+
+<h3 class="text-xl font-mono text-purple-300">public record Auto(String marca) {}</h3>
+
   <ul class="mt-6 space-y-3 text-sm list-none pl-0">
     <li class="flex items-center gap-2">
       ✅ <span>Constructor Canónico</span>
@@ -275,6 +276,7 @@ En `UsuarioService.java`:
 ```java
 public LoginResponseDTO login(LoginRequestDTO request) {
     // 1. Buscar por email
+    // Cambiar por BadCredentialsException
     Usuario usuario = repository.findByEmail(request.email())
         .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
 
@@ -861,7 +863,7 @@ Imagina que JWT es como un **DNI o Pasaporte** que te expide el servidor.
     <h3 class="font-bold text-blue-400">1. Login Exitoso</h3>
     <p class="text-sm">El servidor comprueba tu contraseña y user, y te <b>imprime</b> un carné (Token) firmado.</p>
   </div>
-  
+
   <div class="flex justify-center text-2xl opacity-50">⬇️</div>
 
   <div class="bg-gray-800 p-4 rounded border-l-4 border-green-500">
@@ -1024,26 +1026,38 @@ public class JwtUtil {
 
     public String generateToken(Usuario usuario) {
         return Jwts.builder()
-            .subject(usuario.getEmail())     
-            .claim("role", usuario.getRol()) 
-            .issuedAt(new Date())            
-            .expiration(new Date(System.currentTimeMillis() + expirationTime)) 
-            .signWith(key)                   
-            .compact();                      
+            .setSubject(usuario.getEmail())
+            .claim("roles",
+                    usuario.getRoles()
+                            .stream()
+                            .map(Rol::getNombre)
+                            .toList()
+            )
+            .setIssuedAt(new Date())
+            .setExpiration(new Date(System.currentTimeMillis() + expirationTime))
+            .signWith(key)
+            .compact();                   
     }
 
     public boolean validateToken(String token) {
         try {
-            Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
+            Jwts.parserBuilder()
+                    .setSigningKey(key)
+                    .build()
+                    .parseClaimsJws(token);
             return true;
         } catch (JwtException e) {
-            return false; // Firma inválida o expirado
+            return false;
         }
     }
 
     public String extractUsername(String token) {
-        return Jwts.parser().verifyWith(key).build()
-            .parseSignedClaims(token).getPayload().getSubject();
+        return Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .getSubject();
     }
 }
 ```
@@ -1065,7 +1079,7 @@ public class JwtUtil {
 </div>
 
 <div class="flex items-center gap-4 text-sm">
-  <div class="bg-purple-900/50 font-mono px-2 py-1 rounded w-32 text-right text-purple-300">.subject()</div>
+  <div class="bg-purple-900/50 font-mono px-2 py-1 rounded w-32 text-right text-purple-300">.setSubject()</div>
   <div class="opacity-50">➡️</div>
   <div>"Este DNI pertenece a <b>pepe@gmail.com</b>"</div>
 </div>
@@ -1104,8 +1118,9 @@ public class JwtUtil {
 Ahora el login no devuelve un `Usuario`, devuelve un `LoginResponseDTO` con el token.
 
 ```java
-public LoginResponseDTO login(LoginRequest req) {
-    Usuario u = repo.findByEmail(req.email())
+// OJO: HAY QUE INJECTAR private final JwtUtil jwtUtil; EN EL SERVICIO
+public LoginResponseDTO login(LoginRequestDTO req) {
+    Usuario usuarioRepository = repo.findByEmail(req.email())
             .orElseThrow(() -> new BadCredentialsException("Usuario no encontrado"));
     
     if (!passwordEncoder.matches(req.password(), u.getPassword())) 
@@ -1217,13 +1232,13 @@ public LoginResponseDTO login(LoginRequest req) {
 <div class="flex justify-between items-center mt-12 relative">
   <!-- Línea de progreso -->
   <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-700 -z-10"></div>
-  
+
   <!-- Fases -->
   <div class="flex flex-col items-center">
     <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center font-bold text-black border-4 border-gray-900">1</div>
     <span class="text-xs mt-2 text-green-400">Base</span>
   </div>
-  
+
   <div class="flex flex-col items-center">
     <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center font-bold text-black border-4 border-gray-900">2</div>
     <span class="text-xs mt-2 text-green-400">BCrypt</span>
@@ -1243,7 +1258,7 @@ public LoginResponseDTO login(LoginRequest req) {
     <div class="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center font-bold text-gray-400 border-4 border-gray-900">5</div>
     <span class="text-xs mt-2">Roles</span>
   </div>
-  
+
   <div class="flex flex-col items-center opacity-50">
     <div class="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center font-bold text-gray-400 border-4 border-gray-900">6</div>
     <span class="text-xs mt-2">Final</span>
@@ -1878,13 +1893,13 @@ public class TestSecurityController {
 # 6.3 La Prueba de Fuego 🔥
 
 1.  Hacer petición a `/api/test/admin` SIN token.
-    -   Resultado: `403 Forbidden` (El filtro no encontró token).
+   -   Resultado: `403 Forbidden` (El filtro no encontró token).
 2.  Hacer Login como usuario normal (USER). Copiar token.
 3.  Hacer petición a `/api/test/admin` CON token de USER.
-    -   Resultado: `403 Forbidden` (El filtro te dejó pasar, pero `@PreAuthorize` vio que no eras ADMIN).
+   -   Resultado: `403 Forbidden` (El filtro te dejó pasar, pero `@PreAuthorize` vio que no eras ADMIN).
 4.  Hacer Login como ADMIN. Copiar token.
 5.  Hacer petición a `/api/test/admin`.
-    -   Resultado: `200 OK`.
+   -   Resultado: `200 OK`.
 
 <div class="text-center font-bold text-green-400 mt-4 text-2xl">
 ¡SISTEMA SEGURO! 🚀
